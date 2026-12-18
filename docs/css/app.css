@@ -456,7 +456,7 @@ h3 { font-size: 16px; }
 .ai-note .src { margin: 0 6px 0 0; }
 .sense-th { margin: 0; font-size: 16.5px; line-height: 1.55; color: var(--ink); }
 .sense-en { margin: 2px 0 0; font-size: 13px; color: var(--ink-3); }
-.ex { margin-top: 9px; padding: 8px 12px; border-left: 3px solid var(--line-2); background: var(--surface-2); border-radius: 0 var(--r-sm) var(--r-sm) 0; }
+.ex { margin-top: 9px; padding: 8px 12px; background: var(--surface-2); border-radius: var(--r-sm); }
 .ex p { margin: 0; }
 .ex-t { font-size: 18px; line-height: 1.6; }
 .ex-t.lat { font-size: 15px; }
