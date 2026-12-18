@@ -1,4 +1,4 @@
-// Rootmap — static single-page app. No build step, no backend.
+// Rootmap, a static single-page app. No build step, no backend.
 import { renderGraph } from './graph.js';
 import { startPresence } from './presence.js';
 
@@ -51,7 +51,7 @@ const sysOf = (lang) => (LANGS[lang].systems[state.sys[lang]] ? state.sys[lang] 
 const levelKey = (lang) => lang + '_' + sysOf(lang);
 const curLevel = (lang) => state.level[levelKey(lang)] || 1;
 const sysCfg = (lang) => LANGS[lang].systems[sysOf(lang)];
-const levelLabel = (lang, l) => (l ? sysCfg(lang).lab(l) : '—');
+const levelLabel = (lang, l) => (l ? sysCfg(lang).lab(l) : 'ไม่มีระดับ');
 
 /* ------------------------------------------------------------------ */
 /* data                                                                */
@@ -363,7 +363,7 @@ function unitChipHTML(lang, D, k) {
   const u = D.units[k];
   const l = unitLevel(lang, D, k);
   const kindName = u.k === 'affix' ? (u.t.endsWith('-') ? 'prefix' : 'suffix') : u.k === 'base' ? 'คำราก' : u.k === 'comp' ? 'ส่วนประกอบ' : LANGS[lang].unitName;
-  return `<a class="part ${u.k} ${lvClass(l)}" href="${unitHref(lang, k)}"><span class="g">${esc(unitLabel(u))}</span><span class="pr">${esc(kindName)}${u.r ? ' · ' + esc(u.r) : ''}</span><span class="pm">${esc(u.th || short(u.en, 30) || '—')}</span></a>`;
+  return `<a class="part ${u.k} ${lvClass(l)}" href="${unitHref(lang, k)}"><span class="g">${esc(unitLabel(u))}</span><span class="pr">${esc(kindName)}${u.r ? ' · ' + esc(u.r) : ''}</span><span class="pm">${esc(u.th || short(u.en, 30) || 'ยังไม่มีคำแปล')}</span></a>`;
 }
 
 function viewHome(D, r) {
@@ -515,14 +515,14 @@ function viewWord(D, r) {
           </div>
           ${speakBtn(w.w, lang)}
         </div>
-        <p class="meaning-th">${esc(w.th || '—')}</p>
+        <p class="meaning-th">${esc(w.th || 'ยังไม่มีคำแปลไทย')}</p>
         ${w.en ? `<p class="meaning-en" style="margin:0">${esc(w.en)}</p>` : ''}
         ${w.cl ? `<div class="meta-row"><span class="tag">ลักษณนาม: ${esc(w.cl.join(', '))}</span></div>` : ''}
         <div class="actions">
           <button class="btn primary" id="addCard">${card ? 'อยู่ใน flashcard แล้ว' : 'เพิ่มเข้า flashcard'}</button>
           <a class="btn ghost sm" href="${reportHref(lang, w.w, w.th)}" target="_blank" rel="noopener">แจ้งคำแปลผิด</a>
         </div>
-        <p class="ai-note" style="margin:14px 0 0">คำแปลไทยแปลอัตโนมัติ</p>
+        <p class="ai-note" style="margin:14px 0 0">คำแปลไทยได้จาก Google Translate ยังไม่มีคนตรวจ</p>
       </aside>
       <div>
         <section class="panel card">
@@ -536,7 +536,7 @@ function viewWord(D, r) {
         </section>
         <section class="panel card">
           <h2>${isEn ? 'คำในครอบครัวเดียวกัน' : 'คำในตระกูลเดียวกัน'}</h2>
-          ${families || '<p class="faint">—</p>'}
+          ${families || '<p class="faint">ไม่มีคำอื่นที่ใช้รากเดียวกัน</p>'}
         </section>
       </div>
     </div>`;
@@ -655,7 +655,7 @@ function viewUnit(D, r) {
           </div>
           ${u.k !== 'affix' && u.k !== 'comp' ? speakBtn(u.t, lang) : ''}
         </div>
-        <p class="meaning-th">${esc(u.th || '—')}</p>
+        <p class="meaning-th">${esc(u.th || 'ยังไม่มีคำแปลไทย')}</p>
         ${u.en ? `<p class="meaning-en" style="margin:0">${esc(u.en)}</p>` : ''}
         <div class="meta-row"><span class="tag">ใช้ใน ${fmt(nWords)} คำ</span>${parents.length ? `<span class="tag">อยู่ใน ${fmt(parents.length)} ${LANGS[lang].unitName}</span>` : ''}</div>
         <div class="actions">${nWords ? `<a class="btn primary" href="#/learn?u=${encodeURIComponent(k)}">ฝึกกลุ่มนี้ (${fmt(nWords)} คำ)</a>` : ''}</div>
@@ -781,7 +781,7 @@ function renderCard() {
   const back = `<div class="back">
     ${mode === 'back' ? frontWord : ''}
     ${w.r ? `<div class="reading ${lang === 'ja' ? 'kana' : ''}">${readingHTML(w)}</div>` : ''}
-    ${mode !== 'back' ? `<div style="font-size:20px;font-weight:500">${esc(w.th || '—')}</div>` : ''}
+    ${mode !== 'back' ? `<div style="font-size:20px;font-weight:500">${esc(w.th || 'ยังไม่มีคำแปลไทย')}</div>` : ''}
     ${w.en && !isEn ? `<div class="meaning-en">${esc(short(w.en, 60))}</div>` : ''}
     ${parts}
     <div style="display:flex;gap:8px;margin-top:6px">${speakBtn(w.w, lang)}<a class="btn ghost sm" href="${wordHref(lang, w.w)}" target="_blank" rel="noopener">ดูรากศัพท์</a></div>
@@ -951,7 +951,7 @@ function viewAbout() {
   main.innerHTML = `
     <div class="prose">
       <p class="eyebrow">เกี่ยวกับ Rootmap</p>
-      <h1 style="font-size:30px">เรียนคำศัพท์จากราก ไม่ใช่ท่องทีละคำ</h1>
+      <h1 style="font-size:30px">รู้จักรากของคำ แล้วคำใหม่จะเดาได้ง่ายขึ้น</h1>
       <p>คำศัพท์ส่วนใหญ่สร้างจากชิ้นส่วนที่ใช้ซ้ำ เช่น 学 อยู่ใน 学生, 学校, 大学 และ 氵 (น้ำ) อยู่ใน 河, 海, 洗 ส่วนในภาษาอังกฤษ -ness, un- และ -able ก็ใช้ซ้ำในหลายร้อยคำ ถ้ารู้จักชิ้นส่วนเหล่านี้ คำใหม่จะเดาและจำได้ง่ายขึ้น</p>
       <h2>ใช้อย่างไร</h2>
       <ul>
@@ -960,8 +960,8 @@ function viewAbout() {
         <li><b>ความคืบหน้า</b>: ตารางคำทั้งหมด ช่องเข้มคือคำที่จำได้แล้ว</li>
       </ul>
       <h2>ข้อมูลและความเป็นส่วนตัว</h2>
-      <p>ไม่ต้องสมัคร ไม่มี cookie ไม่มีระบบติดตาม ความคืบหน้าทั้งหมดเก็บในเบราว์เซอร์ของคุณเท่านั้น ตัวเลขผู้ออนไลน์นับจากการเชื่อมต่อที่เปิดอยู่ ไม่เก็บข้อมูลส่วนตัว</p>
-      <p>คำแปลไทยแปลอัตโนมัติจากต้นฉบับ อาจมีจุดที่ไม่ตรง ถ้าเจอกด "แจ้งคำแปลผิด" ในหน้าคำนั้น ระดับคำภาษาอังกฤษแบ่งตามความถี่การใช้ ไม่ใช่ CEFR ทางการ</p>
+      <p>ไม่ต้องสมัคร ไม่มี cookie ไม่มีระบบติดตาม ความคืบหน้าทั้งหมดเก็บในเบราว์เซอร์ของคุณเท่านั้น ตัวเลขผู้ออนไลน์นับแท็บที่ส่งสัญญาณมาใน 50 วินาทีล่าสุด สัญญาณมีแค่รหัสสุ่ม ไม่มีข้อมูลส่วนตัว</p>
+      <p>คำแปลไทยทั้งหมดได้จาก Google Translate และยังไม่มีคนตรวจ ถ้าเจอคำแปลผิด กด "แจ้งคำแปลผิด" ในหน้าคำนั้น ระบบจะเปิด GitHub issue ให้</p><p>ระดับคำภาษาอังกฤษแบ่งตามลำดับความถี่จากคำบรรยายภาพยนตร์ (OpenSubtitles) เช่น Lv 1 คือ 1,000 คำที่พบบ่อยที่สุด</p>
       <h2>ตั้งค่า</h2>
     </div>
     <div class="card settings">

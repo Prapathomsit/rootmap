@@ -2,7 +2,7 @@
 
 ดูรากศัพท์ของคำในภาษาจีน (HSK 2.0/3.0), ญี่ปุ่น (JLPT N5–N1) และอังกฤษ ว่าแต่ละคำประกอบจากตัวอักษรหรือ prefix/suffix อะไร เชื่อมไปคำไหนได้อีก และฝึกด้วย flashcard แบบ spaced repetition
 
-**เว็บ:** https://prapathomsit.github.io/rootmap/
+เปิดใช้ที่ https://prapathomsit.github.io/rootmap/
 
 ## ฟีเจอร์
 - ค้นหาด้วยตัวอักษร พินอิน (มีหรือไม่มีวรรณยุกต์ก็ได้) คานะ คำไทย หรือส่วนประกอบ
@@ -29,7 +29,7 @@ python3 -I scripts/translate_list.py zh-CN cache/zh_terms.txt cache/th_zh.json  
 python3 -I scripts/build.py raw cache docs/data
 ```
 
-## ค่าใช้จ่าย: 0 บาท
+## ค่าใช้จ่าย 0 บาท
 - โฮสต์บน GitHub Pages
 - ตัวนับคนออนไลน์ใช้ MQTT broker สาธารณะของ EMQX ผ่าน WebSocket
 - ยอดผู้เข้าชมใช้ Abacus counter API
@@ -44,4 +44,4 @@ python3 -I scripts/build.py raw cache docs/data
 - รากคำอังกฤษ: [MorphyNet](https://github.com/kbatsuren/MorphyNet) (CC BY-SA 3.0)
 - ความถี่คำ: [hermitdave/FrequencyWords](https://github.com/hermitdave/FrequencyWords) (CC BY-SA 4.0)
 
-ไฟล์ข้อมูลใน `docs/data/` ที่ได้จาก MorphyNet และ FrequencyWords เผยแพร่ภายใต้ CC BY-SA 4.0 คำแปลไทยแปลอัตโนมัติ
+ไฟล์ข้อมูลใน `docs/data/` ที่ได้จาก MorphyNet และ FrequencyWords ใช้ license CC BY-SA 4.0 คำแปลไทยทั้งหมดได้จาก Google Translate และยังไม่มีคนตรวจ
