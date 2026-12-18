@@ -3,3 +3,5 @@ raw/
 __pycache__/
 .impeccable/
 .venv/
+cache/thwikt.json
+cache/wikt_*.json
