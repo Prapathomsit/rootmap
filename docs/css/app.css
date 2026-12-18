@@ -5,7 +5,7 @@
   --surface-2: #F0EBE1;
   --ink: #2A2825;
   --ink-2: #5E5850;
-  --ink-3: #8C857A;
+  --ink-3: #6F685D;
   --line: #E4DDD0;
   --line-2: #D6CEBF;
   --focus: #2F6F6A;
@@ -34,10 +34,10 @@
   --r: 12px;
   --r-lg: 18px;
   --shadow: 0 1px 2px rgba(60, 50, 30, .06), 0 4px 16px rgba(60, 50, 30, .05);
-  --font-ui: "IBM Plex Sans Thai", "Inter", system-ui, sans-serif;
+  --font-ui: "IBM Plex Sans Thai", "IBM Plex Sans", system-ui, sans-serif;
   --font-han: "LXGW WenKai", "Noto Sans SC", "Noto Sans JP", serif;
   --font-han-sm: "Noto Sans SC", "Noto Sans JP", "IBM Plex Sans Thai", sans-serif;
-  --font-lat: "Inter", "IBM Plex Sans Thai", system-ui, sans-serif;
+  --font-lat: "IBM Plex Sans", "IBM Plex Sans Thai", system-ui, sans-serif;
   --ease: cubic-bezier(.2, .7, .2, 1);
   color-scheme: light;
 }
@@ -218,7 +218,8 @@ h3 { font-size: 16px; }
   transition: border-color .2s var(--ease), transform .2s var(--ease);
 }
 .result:hover { border-color: var(--lc, var(--line-2)); transform: translateY(-1px); }
-.result .w { grid-row: span 2; font: 400 26px/1.1 var(--font-han); border-left: 3px solid var(--lc); padding-left: 10px; }
+.result .w { grid-row: span 2; font: 400 26px/1.1 var(--font-han); position: relative; padding-bottom: 6px; }
+.result .w::after { content: ""; position: absolute; left: 0; bottom: 0; width: 14px; height: 3px; border-radius: 2px; background: var(--lc); }
 .result[data-lang="en"] .w { font: 600 17px/1.2 var(--font-lat); }
 .result .r { font: 13px var(--font-lat); color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .result .m { font-size: 13.5px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
