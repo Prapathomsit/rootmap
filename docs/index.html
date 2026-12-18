@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rootmap — ดูรากศัพท์ จีน ญี่ปุ่น อังกฤษ</title>
+<meta name="description" content="ค้นหาคำศัพท์ HSK, JLPT และภาษาอังกฤษ ดูว่าแต่ละคำประกอบจากรากอะไร เชื่อมไปคำไหนบ้าง แล้วฝึกด้วย flashcard แบบ spaced repetition">
+<meta name="theme-color" content="#F6F2EA">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Noto+Sans+SC:wght@400;500&family=Noto+Sans+JP:wght@400;500&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css">
+<link rel="stylesheet" href="css/app.css">
+<script>
+  (function () {
+    try {
+      var s = JSON.parse(localStorage.getItem('rm:settings') || '{}');
+      var dark = s.theme === 'dark' || (!s.theme && matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    } catch (e) {}
+  })();
+</script>
+</head>
+<body>
+<a class="skip" href="#main">ข้ามไปที่เนื้อหา</a>
+<header class="top">
+  <div class="top-inner">
+    <a class="brand" href="#/" aria-label="Rootmap หน้าแรก">
+      <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><circle cx="16" cy="9" r="4.2" fill="currentColor"/><circle cx="7" cy="24" r="3.2" fill="currentColor" opacity=".55"/><circle cx="25" cy="24" r="3.2" fill="currentColor" opacity=".55"/><circle cx="16" cy="26" r="2.4" fill="currentColor" opacity=".35"/><path d="M16 13v11M16 13 8 22M16 13l8 9" stroke="currentColor" stroke-width="1.6" fill="none" opacity=".6"/></svg>
+      <span>Rootmap</span>
+    </a>
+    <nav class="nav" aria-label="เมนูหลัก">
+      <a href="#/" data-nav="home">สำรวจ</a>
+      <a href="#/learn" data-nav="learn">ฝึก <span class="due-pill" id="duePill" hidden></span></a>
+      <a href="#/progress" data-nav="progress">ความคืบหน้า</a>
+      <a href="#/about" data-nav="about">เกี่ยวกับ</a>
+    </nav>
+    <div class="top-right">
+      <label class="lang-select">
+        <span class="sr">ภาษาที่เรียน</span>
+        <select id="langSelect"></select>
+      </label>
+      <div class="live" id="live" title="จำนวนคนที่เปิดเว็บอยู่ตอนนี้">
+        <span class="dot" aria-hidden="true"></span>
+        <span><b id="liveNow">–</b> ออนไลน์</span>
+        <span class="live-total" id="liveTotal"></span>
+      </div>
+      <button class="icon-btn" id="themeBtn" aria-label="สลับโหมดมืด/สว่าง">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9Z" fill="currentColor"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="main" tabindex="-1"></main>
+
+<nav class="bottom-nav" aria-label="เมนูหลัก (มือถือ)">
+  <a href="#/" data-nav="home"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="1.8"/></svg>สำรวจ</a>
+  <a href="#/learn" data-nav="learn"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="14" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 3h10a2 2 0 0 1 2 2v12" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>ฝึก</a>
+  <a href="#/progress" data-nav="progress"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h4v4H4zM10 4h4v4h-4zM16 4h4v4h-4zM4 10h4v4H4zM10 10h4v4h-4zM4 16h4v4H4z" fill="currentColor" opacity=".8"/></svg>ความคืบหน้า</a>
+  <a href="#/about" data-nav="about"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 11v6M12 7.5v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>เกี่ยวกับ</a>
+</nav>
+
+<footer class="foot">
+  <p>ข้อมูล: <a href="https://github.com/drkameleon/complete-hsk-vocabulary" target="_blank" rel="noopener">complete-hsk-vocabulary</a> (MIT) ·
+  <a href="https://github.com/skishore/makemeahanzi" target="_blank" rel="noopener">Make Me a Hanzi</a> (LGPL / Arphic) ·
+  <a href="https://github.com/jamsinclair/open-anki-jlpt-decks" target="_blank" rel="noopener">open-anki-jlpt-decks</a> (MIT) ·
+  <a href="https://github.com/kbatsuren/MorphyNet" target="_blank" rel="noopener">MorphyNet</a> (CC BY-SA 3.0) ·
+  <a href="https://github.com/hermitdave/FrequencyWords" target="_blank" rel="noopener">FrequencyWords</a> (CC BY-SA 4.0).
+  คำแปลไทยแปลอัตโนมัติ อาจคลาดเคลื่อน</p>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.7/dist/hanzi-writer.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js" defer></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
