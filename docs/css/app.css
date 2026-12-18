@@ -430,3 +430,15 @@ h3 { font-size: 16px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* Japanese: kanji vs kana */
+.kana-part { opacity: .62; }
+.cgrid a .kana-part { opacity: .72; font-size: .9em; }
+.part.kana .g { width: auto; min-width: 52px; padding: 0 10px; font: 400 26px/1 var(--font-han); background: var(--surface-2); }
+.kana-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.kana-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.kana-grid a { display: grid; justify-items: center; padding: 6px 0 4px; border-radius: 8px; text-decoration: none; background: var(--surface-2); transition: background .15s; }
+.kana-grid a:hover { background: color-mix(in srgb, var(--accent) 18%, var(--surface-2)); }
+.kana-grid a span { font: 400 22px/1.1 var(--font-han); }
+.kana-grid a small { font: 11.5px var(--font-lat); color: var(--ink-2); }
+@media (max-width: 760px) { .kana-wrap { grid-template-columns: 1fr; } }

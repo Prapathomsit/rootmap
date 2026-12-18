@@ -112,6 +112,41 @@ function unitLevel(lang, D, key) {
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function stripTones(s) { return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ü/g, 'v').toLowerCase(); }
 const isHan = (c) => /[\u3400-\u9fff]/.test(c);
+const isHira = (c) => /[\u3041-\u309f]/.test(c);
+const isKata = (c) => /[\u30a1-\u30ff]/.test(c);
+function jaScript(w) {
+  const cs = [...w].filter((c) => isHan(c) || isHira(c) || isKata(c));
+  if (cs.some(isHan)) return 'kanji';
+  if (cs.some(isKata)) return 'kata';
+  return 'hira';
+}
+const KANA = 'あa い i う u え e お o か ka き ki く ku け ke こ ko さ sa し shi す su せ se そ so た ta ち chi つ tsu て te と to な na に ni ぬ nu ね ne の no は ha ひ hi ふ fu へ he ほ ho ま ma み mi む mu め me も mo や ya ゆ yu よ yo ら ra り ri る ru れ re ろ ro わ wa を wo ん n が ga ぎ gi ぐ gu げ ge ご go ざ za じ ji ず zu ぜ ze ぞ zo だ da ぢ ji づ zu で de ど do ば ba び bi ぶ bu べ be ぼ bo ぱ pa ぴ pi ぷ pu ぺ pe ぽ po ぁ a ぃ i ぅ u ぇ e ぉ o ゔ vu'.replace('あa', 'あ a').split(' ');
+const KMAP = {};
+for (let i = 0; i < KANA.length; i += 2) KMAP[KANA[i]] = KANA[i + 1];
+const toHira = (c) => (isKata(c) && c !== 'ー' && c !== '・' ? String.fromCharCode(c.charCodeAt(0) - 0x60) : c);
+function romaji(str) {
+  const cs = [...str].map(toHira);
+  let out = '';
+  for (let i = 0; i < cs.length; i++) {
+    const c = cs[i], n = cs[i + 1];
+    if (c === 'っ') { const nx = KMAP[n] || ''; out += nx[0] || ''; continue; }
+    if (c === 'ー') { out += out.slice(-1); continue; }
+    if ('ゃゅょ'.includes(n || '_') && KMAP[c]) {
+      const base = KMAP[c];
+      const y = { 'ゃ': 'a', 'ゅ': 'u', 'ょ': 'o' }[n];
+      out += /^(shi|chi|ji)$/.test(base) ? base.slice(0, -1) + y : base.slice(0, -1) + 'y' + y;
+      i++; continue;
+    }
+    out += KMAP[c] ?? (/[a-zA-Z0-9]/.test(c) ? c : '');
+  }
+  return out;
+}
+const HIRA_CHART = 'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもや ゆ よらりるれろわ   をん    ';
+function jaWordHTML(w) {
+  // kanji in full ink, kana runs marked so they read as the lighter, grammatical part
+  if (![...w].some(isHan)) return esc(w);
+  return [...w].map((c) => (isHan(c) ? esc(c) : `<span class="kana-part">${esc(c)}</span>`)).join('');
+}
 const short = (s, n = 18) => { s = (s || '').split(/[;,/]/)[0].trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
 const lvClass = (l) => 'lvc-' + (l ? Math.min(l, 7) : 0);
 const wordHref = (lang, w) => `#/w/${lang}/${encodeURIComponent(w)}`;
@@ -445,8 +480,26 @@ function renderBrowse(D, lang) {
       return `<a class="${lvClass(unitLevel(lang, D, c))}" href="${unitHref(lang, c)}" title="${esc((u.r ? u.r + ' · ' : '') + (u.th || short(u.en, 30)))}">${esc(c)}</a>`;
     }, 'cgrid');
   }
-  fillGrid($('#wordGrid', box), words, (w) => `<a class="${lvClass(wordLevel(lang, w))}" href="${wordHref(lang, w.w)}" title="${esc((w.r ? w.r + ' · ' : '') + (w.th || ''))}">${esc(w.w)}</a>`, lang === 'en' ? 'cgrid lat' : 'cgrid words');
+  let gridWords = words;
+  if (lang === 'ja') {
+    const scr = state.jaScript || 'all';
+    const counts = { all: words.length, kanji: 0, hira: 0, kata: 0 };
+    for (const w of words) counts[jaScript(w.w)]++;
+    if (scr !== 'all') gridWords = words.filter((w) => jaScript(w.w) === scr);
+    const names = { all: 'ทั้งหมด', kanji: 'มีคันจิ', hira: 'ฮิรางานะล้วน', kata: 'คาตาคานะ (คำยืม)' };
+    $('#wordGrid', box).insertAdjacentHTML('beforebegin', `<div class="seg" role="group" aria-label="กรองตามตัวเขียน" style="margin-bottom:12px">${Object.keys(names).map((k) => `<button data-script="${k}" aria-pressed="${scr === k}">${names[k]} <span class="faint">${fmt(counts[k])}</span></button>`).join('')}</div>`);
+    box.querySelectorAll('[data-script]').forEach((b) => b.addEventListener('click', () => { state.jaScript = b.dataset.script; saveState(); renderBrowse(D, lang); }));
+    $('#browse', main).insertAdjacentHTML('beforeend', kanaChartHTML());
+  }
+  fillGrid($('#wordGrid', box), gridWords, (w) => `<a class="${lvClass(wordLevel(lang, w))}" href="${wordHref(lang, w.w)}" title="${esc((w.r ? w.r + ' · ' : '') + (w.th || ''))}"><span>${lang === 'ja' ? jaWordHTML(w.w) : esc(w.w)}</span></a>`, lang === 'en' ? 'cgrid lat' : 'cgrid words');
   bindLevelBar(() => renderBrowse(D, lang));
+}
+function kanaChartHTML() {
+  const cell = (c) => (c.trim() ? `<a href="#/?q=${encodeURIComponent(c)}" title="ค้นหาคำที่มี ${c}"><span>${c}</span><small>${romaji(c)}</small></a>` : '<span class="kana-gap"></span>');
+  const chart = (kata) => [...HIRA_CHART].map((c) => cell(kata && c.trim() ? String.fromCharCode(c.charCodeAt(0) + 0x60) : c)).join('');
+  return `<div class="section"><div class="section-head"><h2>ฮิรางานะ และ คาตาคานะ</h2><span class="faint">ตัวอักษรแทนเสียง ไม่มีความหมายในตัว กดเพื่อค้นหาคำที่มีตัวนั้น</span></div>
+    <div class="kana-wrap"><div class="card grid-wrap"><h3 style="margin-bottom:10px">ฮิรางานะ <span class="faint" style="font-weight:400;font-size:13px">ใช้กับคำญี่ปุ่นแท้ คำช่วย และท้ายคำกริยา</span></h3><div class="kana-grid">${chart(false)}</div></div>
+    <div class="card grid-wrap"><h3 style="margin-bottom:10px">คาตาคานะ <span class="faint" style="font-weight:400;font-size:13px">ใช้กับคำยืมจากภาษาต่างประเทศ</span></h3><div class="kana-grid">${chart(true)}</div></div></div></div>`;
 }
 const wordsSection = (lab, n) => `<div class="section"><div class="section-head"><h2>คำศัพท์ใน ${esc(lab)}</h2><span class="faint">${fmt(n)} คำ</span></div><div class="card grid-wrap" id="wordGrid"></div></div>`;
 function fillGrid(el, items, tpl, cls, step = 360) {
@@ -494,7 +547,7 @@ function viewWord(D, r) {
   const w = D.words[idx];
   const isEn = lang === 'en';
   const card = srs[cardId(lang, w.w)];
-  const parts = isEn ? enChain(D, w) : w.u.map((k) => unitChipHTML(lang, D, k)).join('<span class="plus">+</span>');
+  const parts = isEn ? enChain(D, w) : lang === 'ja' ? jaParts(D, w) : w.u.map((k) => unitChipHTML(lang, D, k)).join('<span class="plus">+</span>');
   const families = (isEn ? [w.u[0]] : [...new Set(w.u)]).map((k) => {
     const u = D.units[k];
     if (!u) return '';
@@ -508,8 +561,8 @@ function viewWord(D, r) {
         <div class="word-head">
           <div>
             <div class="meta-row" style="margin:0 0 10px">${levelBadges(lang, w)}</div>
-            <div class="word-big ${isEn ? 'lat' : ''}">${isEn ? esc(w.w) : wordHTML(w)}</div>
-            ${w.r ? `<div class="reading ${lang === 'ja' ? 'kana' : ''}">${readingHTML(w)}</div>` : ''}
+            <div class="word-big ${isEn ? 'lat' : ''}">${isEn ? esc(w.w) : lang === 'ja' ? jaWordHTML(w.w) : wordHTML(w)}</div>
+            ${w.r ? `<div class="reading ${lang === 'ja' ? 'kana' : ''}">${readingHTML(w)}${lang === 'ja' ? ` <span class="faint lat" style="font-size:15px">${esc(romaji(w.r))}</span>` : ''}</div>` : lang === 'ja' ? `<div class="reading lat faint" style="font-size:16px">${esc(romaji(w.w))}</div>` : ''}
             ${w.tr ? `<div class="trad">ตัวเต็ม ${esc(w.tr)}</div>` : ''}
             ${w.alt ? `<div class="trad">อ่านได้อีกแบบ: ${esc(w.alt.join(', '))}</div>` : ''}
           </div>
@@ -549,6 +602,21 @@ function viewWord(D, r) {
     toast('เพิ่มแล้ว จะขึ้นในรอบทบทวนถัดไป');
   });
   renderGraph($('#graph', main), buildWordGraph(lang, D, w), (href) => { location.hash = href; });
+}
+function jaParts(D, w) {
+  const runs = [];
+  for (const c of w.w) {
+    const t = isHan(c) ? 'han' : isHira(c) ? 'hira' : isKata(c) ? 'kata' : 'x';
+    if (t === 'x') continue;
+    const last = runs[runs.length - 1];
+    if (t !== 'han' && last && last.t === t) last.s += c; else runs.push({ t, s: c });
+  }
+  const sawHan = runs.some((r) => r.t === 'han');
+  return runs.map((r, i) => {
+    if (r.t === 'han') return unitChipHTML('ja', D, r.s);
+    const name = r.t === 'kata' ? 'คาตาคานะ' : sawHan && i > 0 && runs[i - 1].t === 'han' ? 'ฮิรางานะ · ท้ายคำ (โอคุริงานะ)' : 'ฮิรางานะ';
+    return `<span class="part kana"><span class="g">${esc(r.s)}</span><span class="pr">${name}</span><span class="pm lat">${esc(romaji(r.s))}</span></span>`;
+  }).join('<span class="plus">+</span>');
 }
 function enChain(D, w) {
   // walk parents: base → +affix → ... → word
