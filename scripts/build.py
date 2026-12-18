@@ -55,6 +55,18 @@ def save(lang, words, units):
 
 # ---------------- Chinese ----------------
 th = load('th_zh.json')
+# how often each character is read each way in the example sentences, to show the everyday reading first
+reading_count = {}
+for t in load('zh_sent_pre.json', {'sent': {}}).get('sent', {}).values():
+    for ch, py in zip(t['t'], t['p']):
+        if py:
+            reading_count[(ch, py.rstrip('012345').lower())] = reading_count.get((ch, py.rstrip('012345').lower()), 0) + 1
+READING = {'长': 'cháng'}  # where sentence counts pick the less useful headword reading
+def form_order(w):
+    fs = list(enumerate(w['f']))
+    fs.sort(key=lambda p: (READING.get(w['s'], p[1]['i']['y']) != p[1]['i']['y'], p[1]['i']['y'][:1].isupper(),
+                           -reading_count.get((w['s'], p[1]['i']['y'].lower()), 0) if len(w['s']) == 1 else 0, p[0]))
+    return [f for _, f in fs]
 src = json.load(open(os.path.join(raw, 'complete.min.json'), encoding='utf-8'))
 words = []
 for w in src:
@@ -64,6 +76,7 @@ for w in src:
             lv.setdefault(l[0], int(l[1:]))
     if not lv:
         continue
+    w['f'] = form_order(w)
     f = w['f'][0]
     e = {'w': w['s'], 'r': f['i']['y'], 'rn': f['i']['n'], 'lv': lv.get('n'), 'lv2': lv.get('o'),
          'en': '; '.join(f['m'][:3]), 'th': clean(th.get(w['s'], '')), 'q': w.get('q') or 10**9,
@@ -73,7 +86,9 @@ for w in src:
     if f.get('c'):
         e['cl'] = f['c'][:2]
     if len(w['f']) > 1:
-        e['alt'] = [x['i']['y'] for x in w['f'][1:3]]
+        alt = [y for y in dict.fromkeys(x['i']['y'].lower() for x in w['f'][1:]) if y.lower() != f['i']['y'].lower()][:2]
+        if alt:
+            e['alt'] = alt
     words.append(e)
 words.sort(key=lambda x: (x['lv'] or 99, x['lv2'] or 99, x['q']))
 for x in words:

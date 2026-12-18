@@ -442,3 +442,44 @@ h3 { font-size: 16px; }
 .kana-grid a span { font: 400 22px/1.1 var(--font-han); }
 .kana-grid a small { font: 11.5px var(--font-lat); color: var(--ink-2); }
 @media (max-width: 760px) { .kana-wrap { grid-template-columns: 1fr; } }
+
+/* senses: meaning per context */
+.senses { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; counter-reset: sense; }
+.sense { counter-increment: sense; position: relative; padding: 12px 14px 12px 40px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
+.sense::before { content: counter(sense); position: absolute; left: 14px; top: 13px; font: 600 13px var(--font-lat); color: var(--ink-3); }
+.sense-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 4px; }
+.pos { font-size: 12.5px; font-weight: 600; color: var(--accent); }
+.ctx { font-size: 12px; color: var(--ink-2); background: var(--surface-2); border-radius: 999px; padding: 1px 9px; }
+.src { margin-left: auto; font: 500 11.5px var(--font-lat); border-radius: 999px; padding: 1px 8px; border: 1px solid var(--line-2); color: var(--ink-3); cursor: help; }
+.src-w { color: var(--good); border-color: color-mix(in srgb, var(--good) 40%, transparent); }
+.src-c { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+.ai-note .src { margin: 0 6px 0 0; }
+.sense-th { margin: 0; font-size: 16.5px; line-height: 1.55; color: var(--ink); }
+.sense-en { margin: 2px 0 0; font-size: 13px; color: var(--ink-3); }
+.ex { margin-top: 9px; padding: 8px 12px; border-left: 3px solid var(--line-2); background: var(--surface-2); border-radius: 0 var(--r-sm) var(--r-sm) 0; }
+.ex p { margin: 0; }
+.ex-t { font-size: 18px; line-height: 1.6; }
+.ex-t.lat { font-size: 15px; }
+.ex-r { font-size: 13px; color: var(--ink-2); }
+.ex-th { font-size: 14px; color: var(--ink-2); margin: 2px 0 0; }
+mark { background: color-mix(in srgb, var(--lv1) 30%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
+.mt { font-size: 11px; color: var(--ink-3); border: 1px dashed var(--line-2); border-radius: 999px; padding: 0 7px; margin-left: 4px; white-space: nowrap; }
+
+/* example sentences with pinyin above each character */
+.sents { display: grid; gap: 14px; }
+.sent-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.sent-t { margin: 0; font-size: 22px; line-height: 2.1; }
+.sent-t ruby { ruby-position: over; }
+.sent-t rt { font: 11.5px var(--font-lat); color: var(--ink-3); letter-spacing: 0; }
+.no-tones .sent-t ruby { color: inherit; }
+
+/* fill-in-the-blank cards */
+.cloze { font-size: 26px; line-height: 1.7; margin: 26px 0 6px; }
+.cloze.lat { font-size: 21px; }
+.cloze .gap { color: var(--accent); letter-spacing: 2px; }
+.cloze mark.miss { background: color-mix(in srgb, var(--bad) 22%, transparent); }
+.cloze-th { color: var(--ink-2); font-size: 15px; margin: 0 0 8px; }
+.choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+.choice { justify-content: flex-start; padding: 14px 16px; font-size: 20px; border-radius: 14px; }
+.choice.lat { font-size: 17px; }
+.choice .faint { font-size: 12px; margin-right: 6px; }

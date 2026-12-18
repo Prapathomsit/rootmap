@@ -57,6 +57,65 @@ const levelLabel = (lang, l) => (l ? sysCfg(lang).lab(l) : 'ไม่มีร�
 /* data                                                                */
 /* ------------------------------------------------------------------ */
 const cache = {};
+// per-sense meanings and example sentences live in chunks of 400 words, fetched when a word needs them
+const senseCache = {};
+function loadSenses(lang, i) {
+  const n = Math.floor(i / 400);
+  const key = lang + ':' + n;
+  if (!senseCache[key]) senseCache[key] = fetch(`data/${lang}/s/${n}.json`).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+  return senseCache[key].then((c) => c[i] || null);
+}
+const POS_TH = { n: 'คำนาม', v: 'คำกริยา', adj: 'คุณศัพท์', adv: 'คำวิเศษณ์', cl: 'ลักษณนาม', prep: 'บุพบท', conj: 'คำเชื่อม', pron: 'สรรพนาม', num: 'ตัวเลข', part: 'คำช่วย', intj: 'คำอุทาน', phrase: 'วลี' };
+const SRC = {
+  w: ['Wiktionary', 'คำแปลไทยจาก Wiktionary ซึ่งมีคนเขียนและแก้ไข'],
+  c: ['Claude', 'Claude เขียนคำแปลนี้ทีละความหมายตามบริบท ยังไม่มีคนตรวจ'],
+  g: ['เครื่องแปล', 'แปลด้วย Google Translate จากคำอธิบายภาษาอังกฤษ ยังไม่มีคนตรวจ'],
+};
+const srcBadge = (k) => `<span class="src src-${k}" title="${esc(SRC[k][1])}">${SRC[k][0]}</span>`;
+const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// wraps each occurrence of the word in <mark>; text is escaped piece by piece
+function markWord(text, word, lang) {
+  const re = lang === 'en' ? new RegExp(`\\b${escRe(word)}[a-z]*`, 'gi') : new RegExp(escRe(word), 'g');
+  let out = '', last = 0, m;
+  while ((m = re.exec(text))) { out += esc(text.slice(last, m.index)) + `<mark>${esc(m[0])}</mark>`; last = m.index + m[0].length; if (!m[0]) break; }
+  return out + esc(text.slice(last));
+}
+// Chinese sentence as ruby: each character over its pinyin, tone-coloured; the studied word highlighted
+function rubySentence(x, word) {
+  const hit = new Set();
+  for (let i = x.t.indexOf(word); i >= 0 && word; i = x.t.indexOf(word, i + 1)) for (let k = 0; k < word.length; k++) hit.add(i + k);
+  return [...x.t].map((ch, i) => {
+    const p = (x.p || [])[i] || '';
+    const tone = p ? +p.slice(-1) || 5 : 0;
+    const body = p ? `<ruby class="tone-${tone}">${esc(ch)}<rt>${esc(p.replace(/\d$/, ''))}</rt></ruby>` : esc(ch);
+    return hit.has(i) ? `<mark>${body}</mark>` : body;
+  }).join('').replace(/<\/mark><mark>/g, '');
+}
+const machineTag = '<span class="mt" title="แปลด้วย Google Translate ยังไม่มีคนตรวจ">แปลด้วยเครื่อง</span>';
+function sensesHTML(lang, w, info) {
+  const list = (info && info.s) || [];
+  if (!list.length) return '';
+  return `<ol class="senses">${list.map((s) => `<li class="sense">
+    <div class="sense-head">${s.p ? `<span class="pos">${POS_TH[s.p] || esc(s.p)}</span>` : ''}${(s.c || []).map((c) => `<span class="ctx">${esc(c)}</span>`).join('')}${srcBadge(s.src)}</div>
+    <p class="sense-th">${esc(s.th)}</p>
+    ${s.en ? `<p class="sense-en lat">${esc(s.en)}</p>` : ''}
+    ${s.ex ? `<div class="ex">
+      <p class="ex-t ${lang === 'en' ? 'lat' : 'han'}">${markWord(s.ex.t, w.w, lang)}</p>
+      ${s.ex.r ? `<p class="ex-r lat">${esc(s.ex.r)}</p>` : ''}
+      ${s.ex.th ? `<p class="ex-th">${esc(s.ex.th)} ${s.ex.m ? machineTag : ''}</p>` : s.ex.en ? `<p class="ex-th lat">${esc(s.ex.en)}</p>` : ''}
+    </div>` : ''}
+  </li>`).join('')}</ol>`;
+}
+function sentencesHTML(lang, w, info) {
+  const list = (info && info.x) || [];
+  if (!list.length) return '';
+  return `<section class="panel card"><h2>ประโยคตัวอย่าง</h2>
+    <div class="sents">${list.map((x) => `<div class="sent">
+      <div class="sent-row"><p class="sent-t han">${rubySentence(x, w.w)}</p>${speakBtn(x.t, lang)}</div>
+      ${x.th ? `<p class="ex-th">${esc(x.th)} ${x.m ? machineTag : ''}</p>` : ''}
+    </div>`).join('')}</div>
+    <p class="faint" style="font-size:12.5px;margin:12px 0 0">ประโยคภาษาจีนจาก Tatoeba (CC BY 2.0 FR) ซึ่งคนเขียนจริง</p></section>`;
+}
 async function loadLang(lang) {
   if (cache[lang]) return cache[lang];
   const res = await fetch(`data/${lang}/data.json`);
@@ -575,9 +634,15 @@ function viewWord(D, r) {
           <button class="btn primary" id="addCard">${card ? 'อยู่ใน flashcard แล้ว' : 'เพิ่มเข้า flashcard'}</button>
           <a class="btn ghost sm" href="${reportHref(lang, w.w, w.th)}" target="_blank" rel="noopener">แจ้งคำแปลผิด</a>
         </div>
-        <p class="ai-note" style="margin:14px 0 0">คำแปลไทยได้จาก Google Translate ยังไม่มีคนตรวจ</p>
+        <p class="ai-note" style="margin:14px 0 0">${srcBadge(w.ts || 'g')} ${esc(SRC[w.ts || 'g'][1])}</p>
       </aside>
       <div>
+        <section class="panel card" id="sensePanel" hidden>
+          <h2>ความหมายตามบริบท</h2>
+          <p class="faint" style="font-size:13.5px;margin:-4px 0 12px">คำเดียวใช้ได้หลายความหมาย ดูชนิดคำและตัวอย่างเพื่อเลือกให้ตรงกับประโยค</p>
+          <div id="senses"></div>
+        </section>
+        <div id="sentPanel"></div>
         <section class="panel card">
           <h2>${isEn ? 'แยกเป็นราก' : 'ประกอบจาก'}</h2>
           <div class="parts">${parts}</div>
@@ -593,6 +658,14 @@ function viewWord(D, r) {
         </section>
       </div>
     </div>`;
+  main.dataset.word = lang + ':' + w.w;
+  loadSenses(lang, idx).then((info) => {
+    const box = $('#senses', main);
+    if (!box || main.dataset.word !== lang + ':' + w.w) return; // user already moved to another page
+    const html = sensesHTML(lang, w, info);
+    if (html) { $('#senses', main).innerHTML = html; $('#sensePanel', main).hidden = false; }
+    $('#sentPanel', main).outerHTML = sentencesHTML(lang, w, info) || '';
+  });
   $('#addCard', main).addEventListener('click', (e) => {
     const id = cardId(lang, w.w);
     if (srs[id]) { toast('คำนี้อยู่ใน flashcard แล้ว'); return; }
@@ -787,6 +860,7 @@ function viewLearn(D, r) {
   const cfg = sysCfg(lang);
   const deckName = u ? `ตระกูล ${u.t}` : state.cumulative ? `${cfg.lab(cfg.levels[0])}–${cfg.lab(curLevel(lang))}` : cfg.lab(curLevel(lang));
   const modes = [['front', lang === 'en' ? 'อังกฤษ → ไทย' : `${LANGS[lang].native} → ไทย`], ['back', lang === 'en' ? 'ไทย → อังกฤษ' : `ไทย → ${LANGS[lang].native}`], ['type', lang === 'en' ? 'พิมพ์คำอังกฤษ' : `พิมพ์${LANGS[lang].readingName}`]];
+  if (lang !== 'ja') modes.push(['cloze', 'เติมคำในประโยค']);
   main.innerHTML = `
     <div class="section-head"><div><p class="eyebrow">Flashcard · Active recall</p><h1 style="font-size:28px">ฝึก ${esc(deckName)}</h1></div>
       ${u ? `<a class="btn ghost sm" href="#/learn">กลับไปชุดตามระดับ</a>` : ''}</div>
@@ -840,14 +914,26 @@ function renderCard() {
   if (!w) { s.queue.shift(); return renderCard(); }
   const lang = s.lang;
   const st = srs[cardId(lang, w.w)];
-  const mode = state.mode;
   const isEn = lang === 'en';
+  let mode = state.mode === 'cloze' && lang === 'ja' ? 'front' : state.mode;
+  if (mode === 'cloze') {
+    if (s.clozeFor !== w.w) {
+      s.clozeFor = w.w;
+      s.cloze = undefined;
+      makeCloze(s.D, lang, w).then((c) => { if (session === s && s.clozeFor === w.w) { s.cloze = c; renderCard(); } });
+    }
+    if (s.cloze === undefined) { main.innerHTML = loading(); return; }
+    if (!s.cloze) mode = 'front'; // no sentence for this word: fall back to a plain card
+  }
   const l = wordLevel(lang, w);
   const frontWord = `<div class="front ${isEn ? 'lat' : 'han'}">${isEn ? esc(w.w) : wordHTML(w)}</div>`;
-  const front = mode === 'back' ? `<div class="front th">${esc(w.th || w.en)}</div>` : frontWord;
+  const c = mode === 'cloze' ? s.cloze : null;
+  const front = c
+    ? `<div class="cloze ${isEn ? 'lat' : 'han'}">${clozeHTML(c, s.revealed, s.typed)}</div>${c.th ? `<p class="cloze-th">${esc(c.th)} ${c.m ? machineTag : ''}</p>` : ''}`
+    : mode === 'back' ? `<div class="front th">${esc(w.th || w.en)}</div>` : frontWord;
   const parts = isEn ? '' : `<div class="faint" style="font-size:14px">${w.u.map((k) => `${esc(k)} ${esc(short(s.D.units[k]?.th || '', 10))}`).join(' · ')}</div>`;
   const back = `<div class="back">
-    ${mode === 'back' ? frontWord : ''}
+    ${mode === 'back' || mode === 'cloze' ? frontWord : ''}
     ${w.r ? `<div class="reading ${lang === 'ja' ? 'kana' : ''}">${readingHTML(w)}</div>` : ''}
     ${mode !== 'back' ? `<div style="font-size:20px;font-weight:500">${esc(w.th || 'ยังไม่มีคำแปลไทย')}</div>` : ''}
     ${w.en && !isEn ? `<div class="meaning-en">${esc(short(w.en, 60))}</div>` : ''}
@@ -866,10 +952,13 @@ function renderCard() {
       </article>
       ${s.revealed
         ? `<div class="grades">${grades.map(([g, t]) => `<button class="g${g}" data-g="${g}" ${s.typed && ((s.typed.ok && g === 3) || (!s.typed.ok && g === 1)) ? 'style="outline:2px solid var(--focus)"' : ''}><b>${t}</b><span>${ivlText(st, g)}</span></button>`).join('')}</div>`
-        : mode === 'type'
+        : c
+          ? `<div class="choices">${c.opts.map((o, i) => `<button class="btn choice ${isEn ? 'lat' : 'han'}" data-pick="${i}"><span class="lat faint">${i + 1}</span> ${esc(o.w)}</button>`).join('')}</div>`
+          : mode === 'type'
           ? `<form class="typein" id="typeForm"><input id="typeIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${isEn ? 'พิมพ์คำนี้เป็นภาษาอังกฤษ' : lang === 'zh' ? 'พิมพ์พินอิน เช่น xuesheng หรือ xue2sheng1' : 'พิมพ์คำอ่านเป็นคานะ'}"><button class="btn primary">ตรวจ</button></form>`
           : `<button class="btn primary reveal" id="reveal">เปิดคำตอบ</button>`}
-      ${s.typed ? `<p class="kbd-hint" style="color:${s.typed.ok ? 'var(--good)' : 'var(--bad)'}">${s.typed.ok ? 'ถูกต้อง' : 'ยังไม่ถูก คุณตอบ: ' + esc(s.typed.v)}</p>` : `<p class="kbd-hint">Space เปิดคำตอบ · 1 ลืม · 2 ยาก · 3 จำได้ · 4 ง่าย</p>`}
+      ${state.mode === 'cloze' && !c && !s.revealed ? '<p class="kbd-hint">คำนี้ยังไม่มีประโยคตัวอย่าง จึงใช้การ์ดแบบปกติ</p>' : ''}
+      ${s.typed ? `<p class="kbd-hint" style="color:${s.typed.ok ? 'var(--good)' : 'var(--bad)'}">${s.typed.ok ? 'ถูกต้อง' : 'ยังไม่ถูก คุณตอบ: ' + esc(s.typed.v)}</p>` : `<p class="kbd-hint">${c && !s.revealed ? 'กด 1–4 เพื่อเลือกคำที่หายไป' : 'Space เปิดคำตอบ · 1 ลืม · 2 ยาก · 3 จำได้ · 4 ง่าย'}</p>`}
     </div>`;
   if (mode === 'type' && isEn && !s.revealed) {
     // English typing mode shows the Thai meaning as the prompt
@@ -891,6 +980,45 @@ function renderCard() {
     });
   }
   main.querySelectorAll('[data-g]').forEach((b) => b.addEventListener('click', () => grade(+b.dataset.g)));
+  main.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', () => pick(+b.dataset.pick)));
+}
+function pick(i) {
+  const s = session;
+  if (!s || s.revealed || !s.cloze) return;
+  const o = s.cloze.opts[i];
+  if (!o) return;
+  s.typed = { v: o.w, ok: o.ok };
+  reveal();
+}
+// one sentence with the word blanked out, plus three wrong choices of the same level and length
+async function makeCloze(D, lang, w) {
+  const info = await loadSenses(lang, w.i);
+  if (!info) return null;
+  const re = lang === 'en' ? new RegExp(`\\b${escRe(w.w)}[a-z]*`, 'i') : null;
+  const has = (t) => (re ? re.test(t) : t.includes(w.w) && [...t].length > [...w.w].length + 1);
+  const cands = [];
+  for (const x of info.x || []) if (has(x.t)) cands.push({ t: x.t, th: x.th || '', m: x.m });
+  for (const se of info.s || []) if (se.ex && has(se.ex.t)) cands.push({ t: se.ex.t, th: se.ex.th || se.ex.en || '', m: se.ex.m });
+  if (!cands.length) return null;
+  const pickC = cands[Math.floor(Math.random() * cands.length)];
+  const m = re ? pickC.t.match(re) : null;
+  const hitText = m ? m[0] : w.w;
+  const at = m ? m.index : pickC.t.indexOf(w.w);
+  const lv = wordLevel(lang, w);
+  const len = [...w.w].length;
+  const near = (x) => x.w !== w.w && !pickC.t.includes(x.w) && (lang === 'en' ? Math.abs(x.w.length - w.w.length) <= 3 : [...x.w].length === len);
+  let pool = D.words.filter((x) => wordLevel(lang, x) === lv && near(x));
+  if (pool.length < 3) pool = D.words.filter(near);
+  const wrong = [];
+  while (wrong.length < 3 && pool.length) wrong.push(...pool.splice(Math.floor(Math.random() * pool.length), 1));
+  const opts = [{ w: w.w, ok: true }, ...wrong.map((x) => ({ w: x.w, ok: false }))].sort(() => Math.random() - 0.5);
+  return { before: pickC.t.slice(0, at), hit: hitText, after: pickC.t.slice(at + hitText.length), th: pickC.th, m: pickC.m, opts };
+}
+function clozeHTML(c, revealed, typed) {
+  const gap = revealed
+    ? `<mark class="${typed && !typed.ok ? 'miss' : ''}">${esc(c.hit)}</mark>`
+    : `<span class="gap">${'＿'.repeat(Math.max(2, [...c.hit].length))}</span>`;
+  return esc(c.before) + gap + esc(c.after);
 }
 function checkTyped(lang, w, v) {
   const n = (x) => stripTones(x).replace(/[\s'·\-]/g, '');
@@ -919,6 +1047,7 @@ function grade(g) {
   s.total = s.done + s.queue.length;
   s.revealed = false;
   s.typed = null;
+  s.clozeFor = null;
   renderCard();
 }
 function endSession(show) {
@@ -935,7 +1064,8 @@ document.addEventListener('keydown', (e) => {
   }
   if (!session) return;
   if (document.activeElement?.tagName === 'INPUT') return;
-  if ((e.key === ' ' || e.key === 'Enter') && !session.revealed) { e.preventDefault(); reveal(); }
+  if (!session.revealed && session.cloze && state.mode === 'cloze' && /^[1-4]$/.test(e.key)) { pick(+e.key - 1); return; }
+  if ((e.key === ' ' || e.key === 'Enter') && !session.revealed && !(session.cloze && state.mode === 'cloze')) { e.preventDefault(); reveal(); }
   else if (session.revealed && /^[1-4]$/.test(e.key)) grade(+e.key);
 });
 
@@ -1029,7 +1159,7 @@ function viewAbout() {
       </ul>
       <h2>ข้อมูลและความเป็นส่วนตัว</h2>
       <p>ไม่ต้องสมัคร ไม่มี cookie ไม่มีระบบติดตาม ความคืบหน้าทั้งหมดเก็บในเบราว์เซอร์ของคุณเท่านั้น ตัวเลขผู้ออนไลน์นับแท็บที่ส่งสัญญาณมาใน 50 วินาทีล่าสุด สัญญาณมีแค่รหัสสุ่ม ไม่มีข้อมูลส่วนตัว</p>
-      <p>คำแปลไทยทั้งหมดได้จาก Google Translate และยังไม่มีคนตรวจ ถ้าเจอคำแปลผิด กด "แจ้งคำแปลผิด" ในหน้าคำนั้น ระบบจะเปิด GitHub issue ให้</p><p>ระดับคำภาษาอังกฤษแบ่งตามลำดับความถี่จากคำบรรยายภาพยนตร์ (OpenSubtitles) เช่น Lv 1 คือ 1,000 คำที่พบบ่อยที่สุด</p>
+      <p>คำแปลไทยมีสามแหล่ง และทุกคำบอกแหล่งไว้: Wiktionary ภาษาไทยซึ่งคนเขียน, Claude ที่เขียนแยกทีละความหมายสำหรับคำจีน HSK 1–3 ที่ Wiktionary ยังไม่มี และ Google Translate สำหรับคำที่เหลือ สองแหล่งหลังยังไม่มีคนตรวจ ถ้าเจอคำแปลผิด กด "แจ้งคำแปลผิด" ในหน้าคำนั้น ระบบจะเปิด GitHub issue ให้</p><p>ระดับคำภาษาอังกฤษแบ่งตามลำดับความถี่จากคำบรรยายภาพยนตร์ (OpenSubtitles) เช่น Lv 1 คือ 1,000 คำที่พบบ่อยที่สุด</p>
       <h2>ตั้งค่า</h2>
     </div>
     <div class="card settings">

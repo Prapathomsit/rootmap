@@ -27,6 +27,7 @@
 python3 -I scripts/prep_lists.py raw cache
 python3 -I scripts/translate_list.py zh-CN cache/zh_terms.txt cache/th_zh.json   # ทำซ้ำกับ en / ja
 python3 -I scripts/build.py raw cache docs/data
+python3 -I scripts/build_senses.py cache docs/data   # ความหมายตามบริบท + ประโยคตัวอย่าง
 ```
 
 ## ค่าใช้จ่าย 0 บาท
@@ -44,4 +45,14 @@ python3 -I scripts/build.py raw cache docs/data
 - รากคำอังกฤษ: [MorphyNet](https://github.com/kbatsuren/MorphyNet) (CC BY-SA 3.0)
 - ความถี่คำ: [hermitdave/FrequencyWords](https://github.com/hermitdave/FrequencyWords) (CC BY-SA 4.0)
 
-ไฟล์ข้อมูลใน `docs/data/` ที่ได้จาก MorphyNet และ FrequencyWords ใช้ license CC BY-SA 4.0 คำแปลไทยทั้งหมดได้จาก Google Translate และยังไม่มีคนตรวจ
+- ความหมายแยกตามบริบทและตัวอย่าง: [Wiktionary](https://en.wiktionary.org/) ผ่าน [kaikki.org](https://kaikki.org/) (CC BY-SA 4.0)
+- คำแปลไทยที่คนเขียน: [Wiktionary ภาษาไทย](https://th.wiktionary.org/) (CC BY-SA 4.0)
+- ประโยคตัวอย่างภาษาจีน: [Tatoeba](https://tatoeba.org/) (CC BY 2.0 FR)
+
+ไฟล์ข้อมูลใน `docs/data/` ที่ได้จาก Wiktionary, MorphyNet และ FrequencyWords ใช้ license CC BY-SA 4.0
+
+### คำแปลไทยมาจากไหน
+เว็บเลือกคำแปลตามลำดับนี้ และแสดงที่มากำกับทุกความหมาย
+1. Wiktionary ภาษาไทย หรือตารางคำแปลไทยใน Wiktionary ภาษาอังกฤษ ซึ่งคนเขียน
+2. Claude เขียนคำแปลแยกทีละความหมาย พร้อมชนิดคำ สำหรับคำจีน HSK 1–3 ที่ Wiktionary ภาษาไทยไม่มี (`cache/claude_zh/`) ยังไม่มีคนตรวจ
+3. Google Translate แปลจากคำอธิบายภาษาอังกฤษ ใช้เมื่อไม่มีสองแหล่งแรก
