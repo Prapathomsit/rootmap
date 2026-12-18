@@ -6,10 +6,11 @@ import json, sys, os, csv, re
 raw, cache = sys.argv[1], sys.argv[2]
 
 # ---------- English ----------
+STOP = set(open(os.path.join(os.path.dirname(__file__), 'en_stopwords.txt')).read().split())
 rank = {}
 for i, line in enumerate(open(os.path.join(raw, 'en/en_50k.txt'), encoding='utf-8')):
     w = line.split()[0]
-    if re.fullmatch(r'[a-z]{2,}', w) and w not in rank:
+    if re.fullmatch(r'[a-z]{3,}', w) and w not in rank and w not in STOP:
         rank[w] = i
 BAD_AFFIX = {'eth', 'est', 'st', 'th', 'ing', 'ed', 's', 'es', "'s", 'n', 'd'}
 edges = []
